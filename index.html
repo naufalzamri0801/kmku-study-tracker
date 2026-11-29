@@ -1,22 +1,32 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b1120"><meta name="description" content="KMKu Final Exam study timetable and tracker"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>KMKu Study Tracker</title><style>
 :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#0b1120;color:#edf3ff}*{box-sizing:border-box}body{margin:0}main,header{max-width:980px;margin:auto;padding:22px 16px}header{padding-bottom:5px}h1{font-size:clamp(24px,5vw,34px);margin:5px 0}h2{font-size:17px}.muted{color:#a3b4d0;font-size:13px}.eyebrow{color:#88afff;letter-spacing:.1em;font-size:12px;font-weight:800}.tabs{display:flex;gap:8px;overflow-x:auto;margin:18px 0}.tab,button,select,input{font:inherit;border:1px solid #395071;background:#1a2943;color:#f3f7ff;border-radius:10px;padding:11px}.tab{white-space:nowrap;cursor:pointer}.tab.active{background:#366bd1;border-color:#85afff}.panel,.card,.summary{background:#141f35;border:1px solid #2b3c5b;border-radius:15px;padding:16px;margin-bottom:12px}.summary{display:flex;gap:16px;justify-content:space-between;align-items:center}.summary b{font-size:21px}.filters{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 18px}.filters input{flex:1;min-width:140px}.filters select{min-width:135px}.datehead{font-weight:800;color:#bcd0ff;margin:25px 0 10px}.card{padding:13px 15px}.card h3{font-size:15px;margin:8px 0}.pill{display:inline-block;background:#263c61;color:#c9dcff;border-radius:6px;padding:4px 7px;font-size:11px;margin-right:5px}.meta{color:#a9b9d3;font-size:12px}.empty{padding:32px;text-align:center;color:#b5c4dd}a{color:#a7c8ff}.btn{display:inline-block;background:#3976e1;border-radius:9px;padding:12px 16px;text-decoration:none;color:white;font-weight:700}.notice{border-left:3px solid #83acff;padding:10px 12px;background:#182741;color:#cbd8f0;font-size:13px;line-height:1.6}.hidden{display:none}@media(min-width:700px){.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{margin:0}}
-</style></head><body><header><div class="eyebrow">KMKu · FINAL EXAM 2026</div><h1>Study Tracker</h1><div class="muted">Google Sheets · Study progress</div><div class="muted" role="status" id="sync">Connecting to Google Sheets…</div></header><main><div class="tabs" role="tablist"><button class="tab active" data-view="progress">Progress Tracker</button><button class="tab" data-view="date">By date</button><button class="tab" data-view="subject">By subject</button></div><section id="progress" class="panel"><h2>Live Progress Tracker</h2><div id="totals"></div></section><section id="schedule"><div class="summary"><div><b id="viewTitle">Full Timetable</b><div class="muted" id="summary"></div></div><button id="clear" type="button">Reset</button></div><div class="filters"><input id="search" placeholder="Search chapter / activity…" aria-label="Search timetable"><select id="subject"><option value="">All subjects</option></select><select id="status"><option value="">All planned statuses</option><option>Not Started</option><option>Completed</option><option>Skipped</option><option>In Progress</option></select></div><div id="results"></div></section><p class="muted" style="margin-top:25px">Google Sheet: <a target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1zrsPmbCp9Jf18J0QAL7KKP7y6krUK65nWHTfHrBYKz4/edit">KMKu V2.20 Cloud Tracker</a></p></main><script>
+</style><script defer src="https://accounts.google.com/gsi/client"></script></head><body><header><div class="eyebrow">KMKu · FINAL EXAM 2026</div><h1>Study Tracker</h1><div class="muted">Google Sheets · Study progress</div><div class="muted" role="status" id="sync">Connecting to Google Sheets…</div><button id="connect">Connect Google Sheets</button></header><main><div class="tabs" role="tablist"><button class="tab active" data-view="progress">Progress Tracker</button><button class="tab" data-view="date">By date</button><button class="tab" data-view="subject">By subject</button></div><section id="progress" class="panel"><h2>Live Progress Tracker</h2><div id="totals"></div></section><section id="schedule"><div class="summary"><div><b id="viewTitle">Full Timetable</b><div class="muted" id="summary"></div></div><button id="clear" type="button">Reset</button></div><div class="filters"><input id="search" placeholder="Search chapter / activity…" aria-label="Search timetable"><select id="subject"><option value="">All subjects</option></select><select id="status"><option value="">All planned statuses</option><option>Not Started</option><option>Completed</option><option>Skipped</option><option>In Progress</option></select></div><div id="results"></div></section><p class="muted" style="margin-top:25px">Google Sheet: <a target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1zrsPmbCp9Jf18J0QAL7KKP7y6krUK65nWHTfHrBYKz4/edit">KMKu V2.20 Cloud Tracker</a></p></main><script>
 let rows=[],view='progress';const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const fmtDate=s=>{const d=new Date(s+'T12:00:00');return d.toLocaleDateString('en-MY',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
-const channel=crypto.randomUUID(), pending=new Map();let connected=false;let peer,origin,busy=false;
+let token="",connected=false,busy=false;
 function editor(r){
  if(view!=='progress')return '';
  return '<details><summary>Session details</summary><form data-id="'+Number(r.id)+'"><label>Status <select name="status">'+['Not Started','In Progress','Completed','Skipped'].map(v=>'<option '+(v===r.status?'selected':'')+'>'+v+'</option>').join('')+'</select></label> <label>Confidence <input name="confidence" type="number" min="1" max="5" value="'+esc(r.confidence)+'"></label> <label>Score (%) <input name="score" type="number" min="0" max="100" value="'+esc(r.score)+'"></label> <label>Notes <textarea name="notes" maxlength="1500">'+esc(r.notes)+'</textarea></label> <button>Save</button></form></details>';
 }
-function call(method,input){
- const id=crypto.randomUUID();
- return new Promise((resolve,reject)=>{
- const timer=setTimeout(()=>{pending.delete(id);reject(Error('Connection timed out.'))},30000);
- pending.set(id,d=>{clearTimeout(timer);d.error?reject(Error(d.error)):resolve(d.result)});
- peer.postMessage({channel,id,method,input},origin);
- });
+const base='https://sheets.googleapis.com/v4/spreadsheets/1zrsPmbCp9Jf18J0QAL7KKP7y6krUK65nWHTfHrBYKz4/values/';
+async function request(range,options={}){
+ const res=await fetch(base+encodeURIComponent("'Study Sessions'!"+range)+(options.method?'?valueInputOption=RAW':'?valueRenderOption=UNFORMATTED_VALUE'),{...options,cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
+ if(!res.ok){if(res.status===401){token='';$('connect').hidden=false}throw Error((await res.json()).error.message)}
+ return res.json()
+}
+async function call(method,input){
+ const data=(await request('A2:K')).values||[];
+ if(method==='save'){
+ const index=data.findIndex(r=>Number(r[0])===input.id);
+ if(index<0)throw Error('Session no longer exists.');
+ const original=rows.find(r=>r.id===input.id), current=data[index];
+ if(['status','confidence','score','notes'].some((k,i)=>String(current[i+6]??'')!==String(original[k]??'')))throw Error('Session changed in Sheets. Close details and refresh before saving.');
+ const values=[input.status,...[input.confidence,input.score].map(v=>v===''?'':Number(v)),input.notes,(Date.now()+8*3600000)/86400000+25569];
+ return request('G'+(index+2)+':K'+(index+2),{method:'PUT',body:JSON.stringify({values:[values]})})
+ }
+ return {rows:data.filter(r=>r[0]!==undefined&&r[0]!=='').map(([id,date,time,subject,activity,type,status,confidence='',score='',notes=''])=>({id:Number(id),date:typeof date==='number'?new Date(Math.round((date-25569)*86400000)).toISOString().slice(0,10):date,time,subject,activity,type,status,confidence,score,notes}))}
 }
 async function refresh(){
- if(!peer||busy||document.querySelector('details[open]'))return;
+ if(!token||busy||document.querySelector('details[open]'))return;
  busy=true;
  try{
  const data=await call('read');
@@ -29,13 +39,11 @@ async function refresh(){
  }catch(e){$('sync').textContent=e.message}finally{busy=false}
 }
 function start(){
- addEventListener('message',e=>{
- if(e.data?.channel!==channel||!e.origin.startsWith('https://')||!e.origin.endsWith('.googleusercontent.com'))return;
- if(e.data.ready&&!peer){peer=e.source;origin=e.origin;refresh()}
- else if(e.source===peer&&e.origin===origin){const fn=pending.get(e.data.id);pending.delete(e.data.id);if(fn)fn(e.data)}
- });
- const frame=document.createElement('iframe');frame.hidden=true;frame.src='https://script.google.com/macros/s/AKfycbzzbNzpOZg2cUyW4_x1cewDbEi6ISknEnd7b9IjUlj3IERVLQ8rjWCc_xiK38F7qHM/exec?mode=sync&channel='+channel;document.body.append(frame);
- setTimeout(()=>{if(!peer)$('sync').textContent='Private Google connection unavailable. Check Google sign-in and browser cookie permissions.'},18000);
+ $('sync').textContent='Connect your Google account to sync.';
+ $('connect').onclick=()=>{
+ if(!window.google?.accounts?.oauth2){$('sync').textContent='Google sign-in unavailable. Reload and try again.';return}
+ google.accounts.oauth2.initTokenClient({client_id:'530665425937-qm8dutcmlrj7vtsv016bdtrkkbhdonfc.apps.googleusercontent.com',scope:'https://www.googleapis.com/auth/spreadsheets',callback:r=>{if(r.error){$('sync').textContent=r.error;return}token=r.access_token;$('connect').hidden=true;refresh()},error_callback:()=>{$('sync').textContent='Google sign-in did not finish.'}}).requestAccessToken({prompt:''})
+ };
  setInterval(()=>{if(!document.hidden)refresh()},30000);addEventListener('focus',refresh);
  $('results').addEventListener('submit',async e=>{
  e.preventDefault();const f=e.target,btn=f.querySelector('button');btn.disabled=true;
